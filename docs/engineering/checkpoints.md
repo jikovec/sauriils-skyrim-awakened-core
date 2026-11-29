@@ -11,7 +11,7 @@ The code is in `src/skyforge/src/checkpoint.rs`. Skyforge holds no database conn
 | Field | Meaning |
 | --- | --- |
 | `playthrough` | The ID the client stored in the co-save. It is read from the co-save, never from a name. |
-| `save` | The save pair by name, each file with its SHA-256 and size, and when the save was written. |
+| `save` | The save pair by name, each file with its SHA-256 and size, and when the save was written. The copies in the checkpoint and a restored pair carry that time as their modification time. |
 | `database.dump` | SHA-256 and size of the dump. |
 | `database.watermark` | A value that changes whenever the playthrough's state is written. It is the event boundary of this checkpoint. |
 | `database.schema` | The schema version the dump was taken from. |
@@ -48,10 +48,10 @@ A restore goes only into an independent save directory and database lane. The li
 3. The target save directory must be empty or hold only this playthrough's saves, and no file of the same name with other bytes. The target lane must be bound to no playthrough.
 4. A journal is written into the target directory.
 5. The database is restored first. The lane is read back: playthrough, watermark, schema and table counts must equal the record. A dump that is not the state the record describes is refused as `wrong-epoch`.
-6. Only then is the save pair copied in, each file under a temporary name, confirmed and renamed.
+6. Only then is the save pair copied in, each file under a temporary name, confirmed, given the time the save was written, and renamed. A later capture of the restored pair therefore gets the verdict the checkpoint has.
 7. The journal is completed with the measured restore time.
 
-A restore that was cut off leaves its journal without an end. Repeating the same restore completes it. Another checkpoint cannot take over that directory. The checkpoint itself is only ever read.
+A restore that was cut off leaves its journal without an end. Repeating the same restore completes it: it owns the target through the journal and does not ask a half-restored database what it holds. Another checkpoint cannot take over that directory. The checkpoint itself is only ever read.
 
 ## Refusal codes
 
@@ -112,6 +112,7 @@ The dump and restore commands should run as a database role that can read everyt
 - It does not judge whether a save loads. It binds identities and bytes.
 - It does not copy unmatched co-saves, other saves of the directory, models, voices or mod files.
 - It does not restore over a live playthrough.
+- It knows when a save was written only from the file's modification time. A save directory copied without its times reads as newer than it is, and a capture from such a copy can miss a database that is ahead. Copy saves with their times preserved.
 
 ## Verification
 

@@ -314,6 +314,21 @@ fn copy_proved(from: &Path, to: &Path) -> Result<FileProof> {
     })
 }
 
+/// Give a copy of a save the time the save was written, in Unix seconds. A capture judges
+/// coherence against that time, so a copy must not look newer than the save it holds.
+fn keep_written_time(path: &Path, seconds: i64) -> Result<()> {
+    let span = std::time::Duration::from_secs(seconds.unsigned_abs());
+    let time = if seconds >= 0 {
+        std::time::UNIX_EPOCH + span
+    } else {
+        std::time::UNIX_EPOCH - span
+    };
+    let file = std::fs::File::options().write(true).open(path)?;
+    file.set_modified(time)?;
+    file.sync_all()?;
+    Ok(())
+}
+
 fn tail(bytes: &[u8]) -> String {
     let text = String::from_utf8_lossy(bytes);
     let clean: String = text
@@ -653,13 +668,21 @@ pub fn capture(
                 "the database changed while it was being captured",
             );
         }
-        let save_proof = copy_proved(&ess, &partial.join("save").join(format!("{name}.ess")))?;
-        let cosave_proof = copy_proved(&skse, &partial.join("save").join(format!("{name}.skse")))?;
+        let copies = [
+            partial.join("save").join(format!("{name}.ess")),
+            partial.join("save").join(format!("{name}.skse")),
+        ];
+        let save_proof = copy_proved(&ess, &copies[0])?;
+        let cosave_proof = copy_proved(&skse, &copies[1])?;
         if (stamp(&ess)?, stamp(&skse)?) != before || process_runs(&settings.game_process) {
             return refuse(
                 RefusalCode::NotQuiescent,
                 "the save changed or the game started during capture",
             );
+        }
+        // The copies carry the time the record states, so a copy of them keeps it too.
+        for copy in &copies {
+            keep_written_time(copy, before.0 .2)?;
         }
         let mut identity = BTreeMap::new();
         for (label, path) in &settings.identity {
@@ -933,17 +956,21 @@ pub fn restore(
             );
         }
     }
-    let bound = lane.ask(&lane.playthrough_sql, "playthrough")?;
-    if !bound.is_empty() && !resuming {
-        let (code, what) = if bound == manifest.playthrough {
-            (RefusalCode::WouldOverwrite, "this playthrough already")
-        } else {
-            (RefusalCode::MixedOwner, "another playthrough")
-        };
-        return refuse(
-            code,
-            format!("lane {lane_name} holds {what}; restore into an empty lane"),
-        );
+    // A first restore asks what the target holds. A restore that resumes owns the target
+    // through its journal and is not stopped by a target that was left unable to answer.
+    if !resuming {
+        let bound = lane.ask(&lane.playthrough_sql, "playthrough")?;
+        if !bound.is_empty() {
+            let (code, what) = if bound == manifest.playthrough {
+                (RefusalCode::WouldOverwrite, "this playthrough already")
+            } else {
+                (RefusalCode::MixedOwner, "another playthrough")
+            };
+            return refuse(
+                code,
+                format!("lane {lane_name} holds {what}; restore into an empty lane"),
+            );
+        }
     }
 
     let mut report = RestoreReport {
@@ -1008,6 +1035,7 @@ pub fn restore(
                 format!("{file} changed while it was being restored"),
             );
         }
+        keep_written_time(&temporary, manifest.save.modified_at)?;
         std::fs::rename(&temporary, &target)?;
     }
     report.completed_at =
@@ -1082,6 +1110,7 @@ db=$1; action=$2
 case "$action" in
 query)
     [ -e "$db/broken" ] && { echo "connection refused" >&2; exit 2; }
+    [ -e "$db/half-made" ] && { echo "relation does not exist" >&2; exit 2; }
     case "$3" in
     playthrough|watermark|last_event|schema|tables) cat "$db/$3" 2>/dev/null; exit 0 ;;
     *) echo "unknown query" >&2; exit 2 ;;
@@ -1095,7 +1124,9 @@ dump)
     exit 0 ;;
 restore)
     [ -e "$db/restore-fails-once" ] && { rm "$db/restore-fails-once"; echo "restore interrupted" >&2; exit 1; }
+    [ -e "$db/restore-stops-midway-once" ] && { rm "$db/restore-stops-midway-once"; : > "$db/half-made"; echo "restore interrupted midway" >&2; exit 1; }
     mkdir -p "$db"
+    rm -f "$db/half-made"
     while IFS='=' read -r key value; do printf '%s' "$value" > "$db/$key"; done
     exit 0 ;;
 esac
@@ -1669,6 +1700,92 @@ exit 2
             std::fs::read(w.root.join("restored-saves/Save1.ess")).unwrap(),
             b"save Save1"
         );
+    }
+
+    #[test]
+    fn a_restore_cut_off_inside_the_database_step_is_retried() {
+        let w = World::new();
+        let m = w.capture().unwrap();
+        // The lane's restore command stops after it began. The target now exists and cannot
+        // say what it holds, as a database without its tables cannot.
+        std::fs::create_dir_all(w.root.join("spare")).unwrap();
+        std::fs::write(w.root.join("spare/restore-stops-midway-once"), "").unwrap();
+        assert_eq!(
+            code(w.restore(&m.id, "restored-saves", "spare")),
+            RefusalCode::LaneFailed
+        );
+        assert!(
+            w.root.join("spare/half-made").exists()
+                && !w.root.join("restored-saves/Save1.ess").exists()
+        );
+        verify(&w.store(), &m.id, &w.settings).unwrap();
+        // A first restore into that target is still refused: nothing says whose it is.
+        assert_eq!(
+            code(w.restore(&m.id, "other-saves", "spare")),
+            RefusalCode::LaneFailed
+        );
+        // The restore that owns the target through its journal completes.
+        let report = w.restore(&m.id, "restored-saves", "spare").unwrap();
+        assert!(report.completed_at.is_some());
+        assert_eq!(
+            std::fs::read_to_string(w.root.join("spare/watermark")).unwrap(),
+            "41|12"
+        );
+        assert_eq!(
+            std::fs::read(w.root.join("restored-saves/Save1.ess")).unwrap(),
+            b"save Save1"
+        );
+    }
+
+    #[test]
+    fn a_restored_pair_keeps_the_time_of_the_save_and_its_verdict() {
+        let w = World::new();
+        // The database holds events 400 s newer than the save, and the owner accepts that.
+        w.database("play", A, "58|19", 1_400);
+        let m = capture(
+            &w.root,
+            &w.settings,
+            &w.saves,
+            "play",
+            None,
+            true,
+            "after a crash",
+        )
+        .unwrap();
+        assert_eq!(
+            (m.coherence.state.as_str(), m.save.modified_at),
+            ("database-ahead", 1_000)
+        );
+        w.restore(&m.id, "restored-saves", "spare").unwrap();
+        // The restored pair and database are the state that was captured, so a capture of them
+        // gets the same verdict. It must not read as coherent because the files are new.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        assert_eq!(
+            code(capture(
+                &w.root,
+                &w.settings,
+                &w.root.join("restored-saves"),
+                "spare",
+                None,
+                false,
+                "",
+            )),
+            RefusalCode::DatabaseAhead
+        );
+        // The copies in the store and the restored pair carry the time the save was written.
+        for file in [
+            w.store().join(&m.id).join("save/Save1.ess"),
+            w.store().join(&m.id).join("save/Save1.skse"),
+            w.root.join("restored-saves/Save1.ess"),
+            w.root.join("restored-saves/Save1.skse"),
+        ] {
+            assert_eq!(
+                std::fs::metadata(&file).unwrap().mtime(),
+                1_000,
+                "{}",
+                file.display()
+            );
+        }
     }
 
     #[test]
