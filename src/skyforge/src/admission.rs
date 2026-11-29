@@ -844,7 +844,6 @@ fn syscall_filter() -> Vec<libc::sock_filter> {
         libc::SYS_fork,
         #[cfg(target_arch = "x86_64")]
         libc::SYS_vfork,
-        libc::SYS_clone3,
         libc::SYS_socket,
         libc::SYS_socketpair,
         libc::SYS_io_uring_setup,
@@ -918,6 +917,13 @@ fn syscall_filter() -> Vec<libc::sock_filter> {
         filter.push(jump(test | libc::BPF_JEQ, *nr as u32, 0, 1));
         filter.push(stmt(ret, errno(0)));
     }
+    // clone3 keeps its flags behind a pointer, where a filter cannot read them. It reports
+    // "not implemented", so the C library falls back to clone, which is checked below. A
+    // refusal would fail every thread start and leave the extractor a single thread.
+    filter.extend([
+        jump(test | libc::BPF_JEQ, libc::SYS_clone3 as u32, 0, 1),
+        stmt(ret, errno(libc::ENOSYS)),
+    ]);
     // clone is allowed only for a new thread of the same process.
     filter.extend([
         jump(test | libc::BPF_JEQ, libc::SYS_clone as u32, 0, 4),
@@ -2379,6 +2385,29 @@ mod tests {
             "a second process must not start"
         );
         assert!(run("python3", &[os("-c"), os("pass")]));
+        // A thread of the same process is not a second process: extractors use them.
+        assert!(
+            run(
+                "python3",
+                &[
+                    os("-c"),
+                    os("import threading; t = threading.Thread(target=lambda: None); t.start(); t.join()")
+                ]
+            ),
+            "a confined process must be able to start a thread"
+        );
+        assert!(
+            !run("python3", &[os("-c"), os("import os; os.fork()")]),
+            "a fork must not start a second process"
+        );
+        // Asked directly, clone3 is unavailable rather than usable.
+        assert!(run(
+            "python3",
+            &[
+                os("-c"),
+                os("import ctypes, errno; c = ctypes.CDLL(None, use_errno=True); c.syscall(435, 0, 0); raise SystemExit(0 if ctypes.get_errno() == errno.ENOSYS else 1)")
+            ]
+        ));
         assert!(!run(
             "python3",
             &[os("-c"), os("import socket; socket.socket()")]
