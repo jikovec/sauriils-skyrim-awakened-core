@@ -1,0 +1,166 @@
+{
+  "samples": [
+    {
+      "version": 1,
+      "record": "liveness-sample",
+      "session": "session-1",
+      "seq": 1,
+      "occurred_at": "2026-11-23T11:00:00Z",
+      "mono_ms": 0,
+      "source": "launcher",
+      "state": "alive",
+      "data": {
+        "pid": 100
+      }
+    },
+    {
+      "version": 1,
+      "record": "liveness-sample",
+      "session": "session-1",
+      "seq": 2,
+      "occurred_at": "2026-11-23T11:00:03Z",
+      "mono_ms": 3000,
+      "source": "process",
+      "state": "alive",
+      "data": {
+        "role": "game",
+        "pid": 200,
+        "main_cpu": 10,
+        "main_vcs": 100
+      }
+    },
+    {
+      "version": 1,
+      "record": "liveness-sample",
+      "session": "session-1",
+      "seq": 3,
+      "occurred_at": "2026-11-23T11:05:00Z",
+      "mono_ms": 300000,
+      "source": "crash_report",
+      "state": "failed",
+      "data": {
+        "file_time": "2026-11-23T11:04:59Z",
+        "exception": "EXCEPTION_ACCESS_VIOLATION"
+      }
+    },
+    {
+      "version": 1,
+      "record": "liveness-sample",
+      "session": "session-1",
+      "seq": 4,
+      "occurred_at": "2026-11-23T11:05:03Z",
+      "mono_ms": 303000,
+      "source": "launcher",
+      "state": "exited",
+      "data": {
+        "exit_status": 0
+      }
+    },
+    {
+      "version": 1,
+      "record": "liveness-sample",
+      "session": "session-1",
+      "seq": 5,
+      "occurred_at": "2026-11-23T11:05:04Z",
+      "mono_ms": 304000,
+      "source": "recorder",
+      "state": "exited",
+      "data": {
+        "phase": "stop",
+        "dropped": 0
+      }
+    }
+  ],
+  "outcome": {
+    "classifier": "fixture",
+    "confirmed": false,
+    "coverage": {
+      "audio": "none",
+      "chim": "none",
+      "crash_dir": "none",
+      "gpu": "none",
+      "gpu_proc": "none",
+      "heartbeat": "none",
+      "kernel": "none",
+      "llm": "none",
+      "memory": "none",
+      "native_log": "none",
+      "papyrus": "none",
+      "process": "covered",
+      "skse_log": "none"
+    },
+    "evidence": {
+      "crash_report_count": 1,
+      "crash_reports": [
+        {
+          "exception": "EXCEPTION_ACCESS_VIOLATION",
+          "file_time": "2026-11-23T11:04:59Z",
+          "origin": "recorded"
+        }
+      ],
+      "game_process": "alive_at_stop",
+      "gaps": {
+        "count": 0,
+        "max_ms": 0,
+        "tail_ms": 0
+      },
+      "kernel": {
+        "gem_alloc": 0,
+        "gpu_oom": 0,
+        "oom_kill": 0,
+        "xid": 0
+      },
+      "menu_reached": null,
+      "papyrus_log_closed": null,
+      "shutdown_marker": "unavailable",
+      "stall": {
+        "at_end": false,
+        "at_end_ms": 0,
+        "max_ms": 0,
+        "source": "main_thread",
+        "threshold_s": 30
+      }
+    },
+    "identity": {},
+    "incomplete": [
+      "crash_dir_not_covered",
+      "kernel_log_not_covered"
+    ],
+    "inputs": {
+      "malformed_lines": 0,
+      "samples": 5,
+      "seq_breaks": 0,
+      "session_record": "valid",
+      "truncated_tail": false
+    },
+    "launcher": {
+      "exit_status": 0,
+      "reported": "recorded",
+      "signal": null
+    },
+    "limits": [
+      "no_native_heartbeat_renderer_input_audio_callbacks_not_observed",
+      "stall_detection_is_host_scheduler_proxy",
+      "no_shutdown_marker_silent_termination_indistinguishable_from_normal_quit"
+    ],
+    "outcome": "fatal_exception",
+    "phase": "launch",
+    "reasons": [
+      "crash_report_in_window",
+      "launcher_exit_status_was_zero",
+      "crash_dir_not_covered",
+      "kernel_log_not_covered"
+    ],
+    "record": "session-outcome",
+    "resources": {},
+    "services": {},
+    "session": "session-1",
+    "success": false,
+    "version": 1,
+    "window": {
+      "duration_s": 304,
+      "ended_at": "2026-11-23T11:05:04Z",
+      "started_at": "2026-11-23T11:00:00Z"
+    }
+  }
+}

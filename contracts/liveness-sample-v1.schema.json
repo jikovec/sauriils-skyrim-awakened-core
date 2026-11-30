@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:skyrim-awakened:liveness-sample:1",
+  "description": "One host-side liveness observation attributed to a play session. Metadata only: values are numbers, booleans or bounded short tokens. Producers must separately enforce redaction and allowed field semantics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "record",
+    "session",
+    "seq",
+    "occurred_at",
+    "mono_ms",
+    "source",
+    "state",
+    "data"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "record": {
+      "const": "liveness-sample"
+    },
+    "session": {
+      "$ref": "#/$defs/id"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "mono_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source": {
+      "enum": [
+        "recorder",
+        "launcher",
+        "process",
+        "skse_log",
+        "native_log",
+        "crash_report",
+        "crash_dir",
+        "heartbeat",
+        "gpu",
+        "gpu_proc",
+        "kernel",
+        "service",
+        "audio",
+        "memory",
+        "papyrus"
+      ]
+    },
+    "state": {
+      "enum": [
+        "alive",
+        "absent",
+        "exited",
+        "degraded",
+        "failed",
+        "unavailable"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:+-]{0,64}$"
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    }
+  }
+}

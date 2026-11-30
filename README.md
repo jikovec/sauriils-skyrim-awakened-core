@@ -1,6 +1,6 @@
 # Sauriil's Skyrim Awakened — Core
 
-**Development preview.** The custom engineering side of [Sauriil's Skyrim Awakened — Complete Collection](https://github.com/jikovec/sauriils-skyrim-awakened). Both use a matching release identifier; the documented local baseline is **v0.0.3**.
+**Development preview.** The custom engineering side of [Sauriil's Skyrim Awakened — Complete Collection](https://github.com/jikovec/sauriils-skyrim-awakened). Paired releases use a matching release identifier; the public reference baseline is **v0.0.3**. The private v0.0.6 stability candidate remains under integration and is not a released runtime. See the [current engineering status](docs/engineering/stability-candidate.md).
 
 The complete intended game combines a curated third-party modlist with a local AI/CHIM integration layer, NPC dialogue and memory enhancements, patch-generation workflows and Skyforge tooling. **This repository is not yet a complete downloadable Core release.** It publishes only the cleared source inventory below; upstream/derivative native game plugins, backend patches, modified game records, generated voice files, models and user data are deliberately withheld pending their own rights/provenance reviews.
 
@@ -8,6 +8,7 @@ The complete intended game combines a curated third-party modlist with a local A
 
 - `src/skyforge/` — Rust Skyforge installer source and Cargo lockfile for the Linux/Proton/MO2 workflow. Its `Cargo.toml` declares `GPL-3.0-or-later` because of libloot. The public source snapshot uses relative CLI defaults. Locked source checks and synthetic installer tests are available. Portable installation from public inputs remains unqualified; the documented v0.0.3 profile is in the separate private workspace.
 - `docs/` — the Core architecture, rights boundaries, integration inventory and v0.0.3 verification status.
+- `contracts/` — original versioned schemas and synthetic fixtures for events, action/speech receipts, archive admission, checkpoints, identity and session liveness/outcomes.
 
 See [licensing](LICENSING.md) before reusing code or proposing derivative patches. Original code under `src/skyforge` is GPL-3.0-or-later; original documentation is CC BY 4.0. Neither license grants rights in separate third-party mods.
 

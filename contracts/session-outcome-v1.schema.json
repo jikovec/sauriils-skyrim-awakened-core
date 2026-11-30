@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:skyrim-awakened:session-outcome:1",
+  "description": "Terminal receipt for one play session. Exactly one outcome; only normal_exit is a success, and a CrashLogger report inside the session window forces fatal_exception.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "record", "session", "outcome", "success", "confirmed", "phase", "window", "launcher", "evidence", "coverage", "services", "resources", "reasons", "incomplete", "limits", "inputs", "classifier", "identity"],
+  "properties": {
+    "version": {"const": 1},
+    "record": {"const": "session-outcome"},
+    "session": {"$ref": "#/$defs/id"},
+    "outcome": {"enum": ["normal_exit", "fatal_exception", "hang", "forced_kill", "launch_failure", "unknown"]},
+    "success": {"type": "boolean"},
+    "confirmed": {"type": "boolean"},
+    "phase": {"enum": ["none", "launch", "menu", "in_game"]},
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["started_at", "ended_at", "duration_s"],
+      "properties": {
+        "started_at": {"type": ["string", "null"], "format": "date-time"},
+        "ended_at": {"type": ["string", "null"], "format": "date-time"},
+        "duration_s": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "launcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reported", "exit_status", "signal"],
+      "properties": {
+        "reported": {"enum": ["recorded", "argument", "missing"]},
+        "exit_status": {"type": ["integer", "null"], "minimum": 0, "maximum": 255},
+        "signal": {"type": ["integer", "null"], "minimum": 1, "maximum": 127}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crash_reports", "crash_report_count", "kernel", "shutdown_marker", "papyrus_log_closed", "stall", "game_process", "menu_reached", "gaps"],
+      "properties": {
+        "crash_report_count": {"type": "integer", "minimum": 0},
+        "crash_reports": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file_time", "origin"],
+            "properties": {
+              "file_time": {"$ref": "#/$defs/token"},
+              "exception": {"type": "string", "pattern": "^[A-Z_]{1,64}$"},
+              "module": {"$ref": "#/$defs/token"},
+              "origin": {"enum": ["recorded", "rescan"]}
+            }
+          }
+        },
+        "kernel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gpu_oom", "gem_alloc", "xid", "oom_kill"],
+          "properties": {
+            "gpu_oom": {"type": "integer", "minimum": 0},
+            "gem_alloc": {"type": "integer", "minimum": 0},
+            "xid": {"type": "integer", "minimum": 0},
+            "oom_kill": {"type": "integer", "minimum": 0},
+            "first_at": {"$ref": "#/$defs/token"},
+            "last_at": {"$ref": "#/$defs/token"}
+          }
+        },
+        "shutdown_marker": {"enum": ["present", "quit_requested", "missing", "unavailable"]},
+        "papyrus_log_closed": {"type": ["boolean", "null"]},
+        "stall": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "max_ms", "at_end_ms", "at_end", "threshold_s"],
+          "properties": {
+            "source": {"enum": ["heartbeat", "main_thread", "none"]},
+            "max_ms": {"type": "integer", "minimum": 0},
+            "at_end_ms": {"type": "integer", "minimum": 0},
+            "at_end": {"type": "boolean"},
+            "threshold_s": {"type": "integer", "minimum": 0}
+          }
+        },
+        "game_process": {"enum": ["never_seen", "exited", "alive_at_stop", "unknown"]},
+        "menu_reached": {"type": ["boolean", "null"]},
+        "gaps": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "max_ms", "tail_ms"],
+          "properties": {
+            "count": {"type": "integer", "minimum": 0},
+            "max_ms": {"type": "integer", "minimum": 0},
+            "tail_ms": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"enum": ["covered", "unavailable", "none"]}
+    },
+    "services": {
+      "type": "object",
+      "propertyNames": {"enum": ["chim", "llm"]},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["alive", "degraded", "failed"],
+        "properties": {
+          "alive": {"type": "integer", "minimum": 0},
+          "degraded": {"type": "integer", "minimum": 0},
+          "failed": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"type": "number"}
+    },
+    "reasons": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/token"}},
+    "incomplete": {"type": "array", "items": {"$ref": "#/$defs/token"}},
+    "limits": {"type": "array", "items": {"$ref": "#/$defs/token"}},
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["samples", "malformed_lines", "truncated_tail", "seq_breaks", "session_record"],
+      "properties": {
+        "samples": {"type": "integer", "minimum": 0},
+        "malformed_lines": {"type": "integer", "minimum": 0},
+        "truncated_tail": {"type": "boolean"},
+        "seq_breaks": {"type": "integer", "minimum": 0},
+        "session_record": {"enum": ["valid", "malformed", "missing"]}
+      }
+    },
+    "classifier": {"$ref": "#/$defs/token"},
+    "identity": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"$ref": "#/$defs/token"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"outcome": {"const": "normal_exit"}}},
+      "then": {"properties": {"success": {"const": true}}},
+      "else": {"properties": {"success": {"const": false}, "confirmed": {"const": false}}}
+    },
+    {
+      "if": {"properties": {"evidence": {"properties": {"crash_report_count": {"minimum": 1}}}}},
+      "then": {"properties": {"outcome": {"const": "fatal_exception"}}}
+    },
+    {
+      "if": {"properties": {"confirmed": {"const": true}}},
+      "then": {"properties": {"evidence": {"properties": {"shutdown_marker": {"const": "present"}}}}}
+    },
+    {
+      "if": {"properties": {"outcome": {"const": "normal_exit"}}},
+      "then": {
+        "properties": {
+          "launcher": {"properties": {"exit_status": {"const": 0}}},
+          "incomplete": {"maxItems": 0},
+          "evidence": {"properties": {"game_process": {"const": "exited"}, "menu_reached": {"const": true}, "shutdown_marker": {"enum": ["present", "quit_requested", "unavailable"]}}}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+    "token": {"type": "string", "pattern": "^[A-Za-z0-9_.:+-]{0,96}$"}
+  }
+}
