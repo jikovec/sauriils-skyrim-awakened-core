@@ -390,6 +390,7 @@ def main():
     print("PASS: speech and action correlation, 10 rejection cases")
     verify_admission()
     verify_identity(event_validator, receipt_validator)
+    verify_session()
     verify_checkpoints()
 
 
@@ -473,6 +474,71 @@ def verify_admission():
             continue
         raise ValueError(f"accepted invalid admission receipt: {name}")
     print(f"PASS: admission receipts, {len(cases)} rejection cases")
+
+
+def verify_session():
+    """Check a play-session recording and reject outcomes that hide a recorded crash."""
+    sample_validator = validator("liveness-sample-v1.schema.json")
+    outcome_validator = validator("session-outcome-v1.schema.json")
+    session = read_json("fixtures/session.json")
+
+    def check(case):
+        outcome = case["outcome"]
+        outcome_validator.validate(outcome)
+        crash_reports = 0
+        for position, sample in enumerate(case["samples"], start=1):
+            sample_validator.validate(sample)
+            if sample["session"] != outcome["session"] or sample["seq"] != position:
+                raise ValueError("sample outside the session sequence")
+            crash_reports += sample["source"] == "crash_report"
+        if crash_reports > outcome["evidence"]["crash_report_count"]:
+            raise ValueError("recorded crash report missing from the outcome")
+
+    check(session)
+    clean = read_json("fixtures/session-clean.json")
+    check(clean)
+
+    def as_success(s):
+        s["outcome"].update(outcome="normal_exit", success=True)
+
+    def forget_crash(s):
+        s["outcome"]["evidence"].update(crash_report_count=0, crash_reports=[])
+        s["outcome"].update(outcome="unknown")
+
+    cases = {
+        "text payload": lambda s: s["samples"][1]["data"].update(text="synthetic words"),
+        "unknown field": lambda s: s["samples"][0].update(transcript="synthetic"),
+        "crash reported as success": as_success,
+        "success flag on a failure": lambda s: s["outcome"].update(success=True),
+        "crash dropped from outcome": forget_crash,
+        "foreign sample": lambda s: s["samples"][2].update(session="session-2"),
+        "sequence gap": lambda s: s["samples"].pop(1),
+        "two outcomes": lambda s: s["outcome"].update(outcome=["hang", "unknown"]),
+    }
+    for name, edit in cases.items():
+        case = deepcopy(session)
+        edit(case)
+        try:
+            check(case)
+        except (ValidationError, ValueError):
+            continue
+        raise ValueError(f"accepted invalid session: {name}")
+    clean_cases = {
+        "confirmed without clean marker": lambda s: s["outcome"]["evidence"].update(shutdown_marker="quit_requested"),
+        "clean exit without observed process exit": lambda s: s["outcome"]["evidence"].update(game_process="alive_at_stop"),
+        "clean exit with incomplete evidence": lambda s: s["outcome"].update(incomplete=["recording_incomplete"]),
+        "clean exit with nonzero launcher result": lambda s: s["outcome"]["launcher"].update(exit_status=1),
+        "recorded crash hidden behind clean marker": lambda s: s["samples"][2].update(source="crash_report", state="failed"),
+    }
+    for name, edit in clean_cases.items():
+        case = deepcopy(clean)
+        edit(case)
+        try:
+            check(case)
+        except (ValidationError, ValueError):
+            continue
+        raise ValueError(f"accepted invalid clean session: {name}")
+    print(f"PASS: session liveness and outcome, {len(cases) + len(clean_cases)} rejection cases")
 
 
 if __name__ == "__main__":

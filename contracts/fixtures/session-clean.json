@@ -1,0 +1,152 @@
+{
+  "outcome": {
+    "classifier": "fixture",
+    "confirmed": true,
+    "coverage": {
+      "audio": "none",
+      "chim": "none",
+      "crash_dir": "covered",
+      "gpu": "none",
+      "gpu_proc": "none",
+      "heartbeat": "covered",
+      "kernel": "covered",
+      "llm": "none",
+      "memory": "none",
+      "native_log": "none",
+      "papyrus": "none",
+      "process": "covered",
+      "skse_log": "none"
+    },
+    "evidence": {
+      "crash_report_count": 0,
+      "crash_reports": [],
+      "game_process": "exited",
+      "gaps": {
+        "count": 0,
+        "max_ms": 0,
+        "tail_ms": 0
+      },
+      "kernel": {
+        "gem_alloc": 0,
+        "gpu_oom": 0,
+        "oom_kill": 0,
+        "xid": 0
+      },
+      "menu_reached": true,
+      "papyrus_log_closed": null,
+      "shutdown_marker": "present",
+      "stall": {
+        "at_end": false,
+        "at_end_ms": 0,
+        "max_ms": 0,
+        "source": "main_thread",
+        "threshold_s": 30
+      }
+    },
+    "identity": {},
+    "incomplete": [],
+    "inputs": {
+      "malformed_lines": 0,
+      "samples": 5,
+      "seq_breaks": 0,
+      "session_record": "valid",
+      "truncated_tail": false
+    },
+    "launcher": {
+      "exit_status": 0,
+      "reported": "recorded",
+      "signal": null
+    },
+    "limits": [
+      "instrumented_session_not_gameplay_acceptance"
+    ],
+    "outcome": "normal_exit",
+    "phase": "in_game",
+    "reasons": [
+      "shutdown_marker_present"
+    ],
+    "record": "session-outcome",
+    "resources": {},
+    "services": {},
+    "session": "session-clean",
+    "success": true,
+    "version": 1,
+    "window": {
+      "duration_s": 304,
+      "ended_at": "2026-11-23T11:05:04Z",
+      "started_at": "2026-11-23T11:00:00Z"
+    }
+  },
+  "samples": [
+    {
+      "data": {
+        "pid": 100
+      },
+      "mono_ms": 0,
+      "occurred_at": "2026-11-23T11:00:00Z",
+      "record": "liveness-sample",
+      "seq": 1,
+      "session": "session-clean",
+      "source": "launcher",
+      "state": "alive",
+      "version": 1
+    },
+    {
+      "data": {
+        "main_cpu": 10,
+        "main_vcs": 100,
+        "pid": 200,
+        "role": "game"
+      },
+      "mono_ms": 3000,
+      "occurred_at": "2026-11-23T11:00:03Z",
+      "record": "liveness-sample",
+      "seq": 2,
+      "session": "session-clean",
+      "source": "process",
+      "state": "alive",
+      "version": 1
+    },
+    {
+      "data": {
+        "frames": 3200,
+        "state": "exited_clean"
+      },
+      "mono_ms": 300000,
+      "occurred_at": "2026-11-23T11:05:00Z",
+      "record": "liveness-sample",
+      "seq": 3,
+      "session": "session-clean",
+      "source": "heartbeat",
+      "state": "exited",
+      "version": 1
+    },
+    {
+      "data": {
+        "exit_status": 0
+      },
+      "mono_ms": 303000,
+      "occurred_at": "2026-11-23T11:05:03Z",
+      "record": "liveness-sample",
+      "seq": 4,
+      "session": "session-clean",
+      "source": "launcher",
+      "state": "exited",
+      "version": 1
+    },
+    {
+      "data": {
+        "dropped": 0,
+        "phase": "stop"
+      },
+      "mono_ms": 304000,
+      "occurred_at": "2026-11-23T11:05:04Z",
+      "record": "liveness-sample",
+      "seq": 5,
+      "session": "session-clean",
+      "source": "recorder",
+      "state": "exited",
+      "version": 1
+    }
+  ]
+}
