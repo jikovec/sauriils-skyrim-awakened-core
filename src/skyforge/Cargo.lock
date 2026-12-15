@@ -886,9 +886,9 @@ dependencies = [
 
 [[package]]
 name = "libloot"
-version = "0.29.7"
+version = "0.29.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "902904b253d825113838166ed342b1c20e207d5e4b5c22d59a305c803c3aafd2"
+checksum = "19595e2c4530b17848718dfd1a23ed529f63fab575bcbdaf540641e6b2308625"
 dependencies = [
  "crc32fast",
  "esplugin",
