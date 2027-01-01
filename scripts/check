@@ -46,6 +46,7 @@ case "$action" in
     static)
         python3 scripts/verify-public.py
         python3 scripts/verify-contracts.py
+        python3 -B -m unittest discover -s scripts -p "test_world_*.py"
         python3 scripts/verify-workflows.py
         ;;
     verify)
