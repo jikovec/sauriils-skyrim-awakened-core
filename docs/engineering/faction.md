@@ -1,0 +1,5 @@
+# Civil War membership and perceived affiliation
+
+The [projection](../../scripts/world_faction.py) consumes the resolved actor's own authored membership masks, separately sourced individual view and one [visual observation](observer.md) of another actor. Use the current indexed snapshot for that actor and scene. Missing or contradictory masks mean unknown. Neutral requires an explicit neutral mask. Personal dissent survives membership and cultural assumptions. An apparent insignia is what the observer saw, with no transfer of political belief, rank, authority or faction secrets.
+
+[Controls](../../scripts/test_world_faction.py) cover an Imperial dissenter seeing a Stormcloak badge, a neutral actor, conflicts, occlusion and misattribution. Engine permissions remain external. Collection owns [authored compatibility](https://github.com/jikovec/sauriils-skyrim-awakened/issues/7), [faction-aware eligibility](https://github.com/jikovec/sauriils-skyrim-awakened/issues/10) and [quest interlocks](https://github.com/jikovec/sauriils-skyrim-awakened/issues/19). No quest mutation or automatic alignment follows from the projection.
